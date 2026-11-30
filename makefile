@@ -1,11 +1,21 @@
-FLAGS = -g -Wall -Wextra -pedantic
+FLAGS = -Wall -Wextra -pedantic $(DEBUG_FLAGS) $(OPTIMIZATION_FLAGS)
+DEBUG_FLAGS = -g -DGCL_DEBUG
+OPTIMIZATION_FLAGS = 
 GAS_OBJECTS = obj/gas.o
 CC = gcc
 LIBS = -lgcl
 INCLUDES = -I include
 
-gas: $(GAS_OBJECTS)
-	$(CC) $(FLAGS) $(INCLUDES) $(GAS_OBJECTS) $(LIBS)
+gas_debug: $(GAS_OBJECTS) $(LIBS)
+	$(CC) $(FLAGS) $(INCLUDES) $(GAS_OBJECTS) $(LIBS) -o gas
+
+gas_no_debug: DEBUG_FLAGS = 
+gas_no_debug: OPTIMIZATION_FLAGS = -O3
+gas_no_debug: $(GAS_OBJECTS) $(LIBS) 
+	$(CC) $(FLAGS) $(INCLUDES) $(GAS_OBJECTS) $(LIBS) -o gas
+
+valgrind: gas_debug
+	valgrind ./gas test.gas
 
 clear:
 	rm a.out $(OBJECTS)
