@@ -1,0 +1,2 @@
+addi r1 0
+trap 0

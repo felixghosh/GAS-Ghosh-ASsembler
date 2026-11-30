@@ -1,5 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
+#include <errno.h>
 #include <gcl_treeset.h>
 #include <gcl_mem.h>
 
@@ -30,6 +32,13 @@ int main(int argc, char *argv[]) {
     //Arg parsing
     if(argc != 2) {
         fprintf(stderr, "Usage: gas <filename>\n");
+        exit(EXIT_FAILURE);
+    }
+
+    char* src_filename = argv[1];
+    FILE* src_file;
+    if((src_file = fopen(src_filename, "r")) == NULL) {
+        fprintf(stderr, "ERROR: Could not read src file %s! %s\n", src_filename, strerror(errno));
         exit(EXIT_FAILURE);
     }
     

@@ -15,7 +15,7 @@ gas_no_debug: $(GAS_OBJECTS) $(LIBS)
 	$(CC) $(FLAGS) $(INCLUDES) $(GAS_OBJECTS) $(LIBS) -o gas
 
 valgrind: gas_debug
-	valgrind ./gas test.gas
+	valgrind ./gas test/test.gas
 
 clear:
 	rm a.out $(OBJECTS)
