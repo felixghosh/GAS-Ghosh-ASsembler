@@ -1,5 +1,5 @@
 FLAGS = -Wall -Wextra -pedantic $(DEBUG_FLAGS) $(OPTIMIZATION_FLAGS)
-DEBUG_FLAGS = -g -DGCL_DEBUG
+DEBUG_FLAGS = -g -DGCL_DEBUG -fanalyzer -Wshadow -Wconversion -Wdouble-promotion -Wundef -fsanitize=address,undefined
 OPTIMIZATION_FLAGS = 
 GAS_OBJECTS = obj/gas.o
 CC = gcc
@@ -13,6 +13,9 @@ gas_no_debug: DEBUG_FLAGS =
 gas_no_debug: OPTIMIZATION_FLAGS = -O3
 gas_no_debug: $(GAS_OBJECTS) $(LIBS) 
 	$(CC) $(FLAGS) $(INCLUDES) $(GAS_OBJECTS) $(LIBS) -o gas
+
+test: gas_debug
+	./gas test/test.gas
 
 valgrind: gas_debug
 	valgrind ./gas test/test.gas
