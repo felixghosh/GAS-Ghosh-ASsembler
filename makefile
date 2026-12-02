@@ -6,18 +6,18 @@ CC = gcc
 LIBS = -lgcl
 INCLUDES = -I include
 
-gas_debug: $(GAS_OBJECTS) $(LIBS)
+debug: $(GAS_OBJECTS) $(LIBS)
 	$(CC) $(FLAGS) $(INCLUDES) $(GAS_OBJECTS) $(LIBS) -o gas
 
-gas_no_debug: DEBUG_FLAGS = 
-gas_no_debug: OPTIMIZATION_FLAGS = -O3
-gas_no_debug: $(GAS_OBJECTS) $(LIBS) 
+release: DEBUG_FLAGS = 
+release: OPTIMIZATION_FLAGS = -O3
+release: $(GAS_OBJECTS) $(LIBS) 
 	$(CC) $(FLAGS) $(INCLUDES) $(GAS_OBJECTS) $(LIBS) -o gas
 
-test: gas_debug
+test: debug
 	./gas test/test.gas
 
-valgrind: gas_debug
+valgrind: debug
 	valgrind ./gas test/test.gas
 
 clear:
