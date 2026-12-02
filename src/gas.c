@@ -84,6 +84,11 @@ void run_prepass() {
             }
         }
     }
+
+    if(ferror(src_file)){
+        fprintf(stderr, "ERROR: An error was encountered when reading from src_file: %s! %s\n", src_filename, strerror(errno));
+    }
+
     printf("\nPrinting prepocessed text:\n");   
 
     //--------BUILD SYMBOL TABLE--------
