@@ -2,9 +2,11 @@
 #include <stdlib.h>
 #include <string.h>
 #include <errno.h>
+#include <stdbool.h>
 #include <gcl_treemap.h>
 #include <gcl_mem.h>
-#include <stdbool.h>
+#include <gcl_string.h>
+#include <gcl_colors.h>
 
 #include "gas.h"
 
@@ -19,18 +21,24 @@ line_t* lines_arr;
 char* src_filename;
 FILE* src_file;
 
+static int cmp(void* a, void* b) {
+    return strcmp((char*)a, (char*)b);
+}
+
 void initialize() {
-    symb_table_map = new_tree_map(NULL, NULL, (int(*)(void*, void*))(&strcmp));
-    len_symb_table_arr = 1;
+    symb_table_map = new_tree_map(NULL, NULL, &cmp);
+    len_symb_table_arr = 256;
     num_symb_table_arr_entries = 0;
     symb_table_arr = (symb_table_entry_t*) checked_malloc(sizeof (symb_table_entry_t) * len_symb_table_arr);
-    len_lines_arr = 1;
+    len_lines_arr = 256;
     num_lines = 0;
     lines_arr = (line_t*) checked_calloc(len_lines_arr, sizeof (line_t));
 }
 void run_prepass() {
+    printf("\n--------%sRUNNING PREPASS%s--------\n\n", GCL_CYAN, GCL_END);
 
     //--------PREPROCESSING--------
+    printf("%sPREPROCESSING SOURCE FILE%s:\n", GCL_GREEN, GCL_END);
 
     // Get all lines, record line number,
     uint16_t line_number = 0;
@@ -41,6 +49,7 @@ void run_prepass() {
         //check for and skip empty lines and comments
         bool only_whitespace = true;
         bool entire_line_is_comment = false;
+        unsigned int initial_whitespace = 0;
         for(unsigned int line_pos = 0; line_pos < strlen(line); line_pos++) {
             char c = line[line_pos];
             if(only_whitespace && c == '#') {
@@ -49,6 +58,8 @@ void run_prepass() {
                 break;
             }
             only_whitespace = only_whitespace && (c == ' ' || c == '\t' || c == '\n');
+            if(only_whitespace)
+                initial_whitespace++;
             
             //detect and trim comments later in the line
             if(c == '#') {
@@ -58,6 +69,14 @@ void run_prepass() {
         }
 
         if(!only_whitespace && !entire_line_is_comment) {
+            //remove initial whitespace
+            if(initial_whitespace != 0) {
+                size_t trimmed_line_len = strlen(line) - initial_whitespace;
+                char* trimmed_line = str_right(line, trimmed_line_len);
+                snprintf(line, trimmed_line_len, "%s", trimmed_line);
+                free(trimmed_line);
+            }
+
             //remove trailing newline char
             size_t last_index = strlen(line) - 1;
             if(line[last_index] == '\n')
@@ -79,29 +98,136 @@ void run_prepass() {
             //Double the size of the buffer to fit more lines
             len_lines_arr *= 2;
             if((lines_arr = realloc(lines_arr, len_lines_arr * sizeof (line_t))) == NULL) {
-                fprintf(stderr, "ERROR: Unable to reallocate line array to fit %u lines! %s\n", len_lines_arr, strerror(errno));
+                fprintf(stderr, "%sERROR%s: Unable to reallocate line array to fit %u lines! %s\n", GCL_RED, GCL_END, len_lines_arr, strerror(errno));
                 exit(EXIT_FAILURE);
             }
         }
     }
 
-    if(ferror(src_file)){
-        fprintf(stderr, "ERROR: An error was encountered when reading from src_file: %s! %s\n", src_filename, strerror(errno));
+    if(ferror(src_file)) {
+        fprintf(stderr, "%sERROR%s: An error was encountered when reading from src_file: %s! %s\n", GCL_RED, GCL_END, src_filename, strerror(errno));
     }
 
-    printf("\nPrinting prepocessed text:\n");   
+    //TODO
+    //Ensure even padding of a single space between operands
+
+    printf("\n%sPRINTING PREPROCESSED TEXT%s:\n", GCL_GREEN, GCL_END);
+    uint16_t addr = 0;
+    for(unsigned int i = 0; i < num_lines; i++) {
+        printf("%04X: line %4u: %s\n", addr, lines_arr[i].line_num, lines_arr[i].line);
+        if(lines_arr[i].line[0] != ':')
+            addr += 2;
+    }
+    printf("\n");
 
     //--------BUILD SYMBOL TABLE--------
-    for(unsigned int i = 0; i < num_lines; i++){
-        printf("%u: %s\n", lines_arr[i].line_num, lines_arr[i].line);
-        
-        // Check if there is a label
-        // Remove later comments 
+    printf("\n%sBUILDING SYMBOL TABLE FROM LABELS%s:\n", GCL_GREEN, GCL_END);
+
+    addr = 0;
+    for(unsigned int i = 0; i < num_lines; i++) {
+        if(lines_arr[i].line[0] == ':') {
+            char label[MAX_LABEL_LEN+1] = {0};
+            unsigned int j = 1;
+            while(lines_arr[i].line[j] != ' ' && lines_arr[i].line[j] != '\t' && lines_arr[i].line[j] != '\n' && lines_arr[i].line[j] != '\0') {
+                if(j == MAX_LABEL_LEN+1) {
+                    //Label can be MAX_LABLE_LINE - 1 at most, since the last byte is needed for the null character
+                    fprintf(stderr, "%sERROR%s: label too long to fit in label buffer at line %u!\n Max label length is %u!\n", GCL_RED, GCL_END, lines_arr[i].line_num, MAX_LABEL_LEN);
+                    exit(EXIT_FAILURE);
+                }
+                label[j-1] = lines_arr[i].line[j];
+                symb_table_arr[num_symb_table_arr_entries].label[j-1] = lines_arr[i].line[j];
+                j++;
+            }
+            symb_table_arr[num_symb_table_arr_entries].label[j-1] = '\0';
+
+            printf("Found label: '%s' at address: '%04X'! Adding to symb table\n", label, addr);
+            symb_table_arr[num_symb_table_arr_entries].addr = addr;
+            insert_tree_map(symb_table_map, 
+                            (void *)(symb_table_arr[num_symb_table_arr_entries].label), 
+                            (void*)&(symb_table_arr[num_symb_table_arr_entries].addr));
+            num_symb_table_arr_entries++;
+
+            // For debug: TODO Remove
+            // print_tree_map(symb_table_map, "%s: %04X,");
+            // printf("contains: %d\nget: %04X\n", 
+            //         contains_tree_map(symb_table_map, symb_table_arr[num_symb_table_arr_entries-1].label), 
+            //         *((uint16_t*)get_tree_map(symb_table_map, symb_table_arr[num_symb_table_arr_entries-1].label)));
+            
+            //Symb table array full, double the size
+            if(num_symb_table_arr_entries == len_symb_table_arr) {
+                printf("%sSymb Table Arr is full! Doubling from len %u to %u!%s\n", GCL_YELLOW, len_symb_table_arr, len_symb_table_arr*2, GCL_END);
+                //Allocate new array of twice the length and a new symb table
+                len_symb_table_arr *= 2;
+                tree_map_t* new_symb_table_map = new_tree_map(NULL, NULL, &cmp);
+                symb_table_entry_t *new_symb_table_arr = (symb_table_entry_t*) checked_malloc(sizeof (symb_table_entry_t) * len_symb_table_arr); 
+                
+                // //Loop over old array, copy each entry, and insert into new symb table
+                for(j = 0; j < num_symb_table_arr_entries; j++) {
+                    new_symb_table_arr[j] = symb_table_arr[j];
+                    //printf("Old: {%s: %04X}    New: {%s: %04X}\n", symb_table_arr[j].label, symb_table_arr[j].addr, new_symb_table_arr[j].label, new_symb_table_arr[j].addr);
+                    insert_tree_map(new_symb_table_map, 
+                                    (void *)(new_symb_table_arr[j].label), 
+                                    (void*)&(new_symb_table_arr[j].addr));
+                }
+                // //Free old array and symb table
+                tree_map_t*         old_symb_table_map = symb_table_map;
+                symb_table_entry_t* old_symb_table_arr = symb_table_arr;
+                symb_table_map = new_symb_table_map;
+                symb_table_arr = new_symb_table_arr;
+                free_tree_map(old_symb_table_map);
+                checked_free(old_symb_table_arr);
+                // For debug: TODO Remove
+                // printf("Map after realloc:\n");
+                // print_tree_map(symb_table_map, "%s: %04X,");
+                // printf("contains: %d\nget: %04X\n", 
+                //         contains_tree_map(symb_table_map, symb_table_arr[num_symb_table_arr_entries-1].label), 
+                //         *((uint16_t*)get_tree_map(symb_table_map, symb_table_arr[num_symb_table_arr_entries-1].label)));
+            }
+        } else {
+            addr *=2;
+        }
     }
+
+    // Symbol table constructed. Print it :)
+    printf("\n%sCONSTRUCTION COMPLETE%s:\n",  GCL_GREEN, GCL_END);
+    printf("------ %sSYMBOL TABLE%s ------\n", GCL_GREEN, GCL_END);
+    for(unsigned int i = 0; i < num_symb_table_arr_entries; i++) {
+        printf("Symbol: '%s' | Addr: '%04X\n", symb_table_arr[i].label, *((uint16_t*)get_tree_map(symb_table_map, (void*)symb_table_arr[i].label)));
+    }
+    printf("\nInternal representation (pointers to the addr values):\n");
+    print_tree_map(symb_table_map, "%s: %04X,");
+
     
+    printf("\n%sPREPASS COMPLETED SUCCESSFULLY%s!\n--------------------------------\n\n", GCL_GREEN, GCL_END);
 }
 void run_mainpass() {
-    
+    printf("\n--------%sRUNNING MAINPASS%s--------\n\n",  GCL_CYAN, GCL_END);
+
+    //TODO
+    //OPEN AND WRITE TO OUTPUT FILE
+    //UPDATE ARG PARSING TO INCLUDE OPTIONAL FILENAME OR USE A STANDARD OUTPUT
+
+    for(unsigned int i = 0; i < num_lines; i++) {
+        
+        //Don't decode label lines
+        if(lines_arr[i].line[0] != ':') {
+            //Indentify OPCODE
+            char opcode[MAX_OPCODE_LEN+1] = {0};
+            unsigned int j = 0;
+            while(lines_arr[i].line[j] != ' '){
+                opcode[j] = lines_arr[i].line[j];
+                j++;
+                if(j == MAX_OPCODE_LEN+1) {
+                    fprintf(stderr, "%sERROR%s: OPCODE exceeds maximum length at line %u!\n",GCL_RED, GCL_END, lines_arr[i].line_num);
+                    exit(EXIT_FAILURE);
+                }
+            }
+            printf("OPCODE: %s\n", opcode);
+        }
+        
+
+        //Check operands for Label, and replace with addr
+    }
 }
 void cleanup() {
     free_tree_map(symb_table_map);
@@ -111,6 +237,7 @@ void cleanup() {
 }
 
 int main(int argc, char *argv[]) {
+    printf("\nGAS: Ghosh ASsembler Version 0.1\n\n");
     
     //Arg parsing
     if(argc != 2) {
@@ -119,7 +246,7 @@ int main(int argc, char *argv[]) {
     }
     src_filename = argv[1];
     if((src_file = fopen(src_filename, "r")) == NULL) {
-        fprintf(stderr, "ERROR: Could not read src file %s! %s\n", src_filename, strerror(errno));
+        fprintf(stderr, "%sERROR%s: Could not read src file %s! %s\n", GCL_RED, GCL_END, src_filename, strerror(errno));
         exit(EXIT_FAILURE);
     }
     

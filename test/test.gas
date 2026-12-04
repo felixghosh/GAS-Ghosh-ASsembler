@@ -1,5 +1,7 @@
-addi r1 0
+addii r1 0
 load r2 1024
+:load
+    load r1 128
 trap 0 #Hej
 
 sub r0 1
@@ -7,3 +9,6 @@ sub r0 1
   
 inc r1        #comment 3
 #test comment 2
+
+:func
+    addi r1 r0
