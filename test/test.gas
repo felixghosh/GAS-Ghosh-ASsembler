@@ -1,7 +1,7 @@
 addii r1  0
 load r2 1024
 :load
-    load r1 128
+    load r1 128      
 trap 0 #Hej
 
 sub r0 1

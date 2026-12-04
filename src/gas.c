@@ -50,7 +50,6 @@ void run_prepass() {
         //check for and skip empty lines and comments
         bool only_whitespace = true;
         bool entire_line_is_comment = false;
-        unsigned int initial_whitespace = 0;
         for(unsigned int line_pos = 0; line_pos < strlen(line); line_pos++) {
             char c = line[line_pos];
             if(only_whitespace && c == '#') {
@@ -59,8 +58,6 @@ void run_prepass() {
                 break;
             }
             only_whitespace = only_whitespace && (c == ' ' || c == '\t' || c == '\n');
-            if(only_whitespace)
-                initial_whitespace++;
             
             //detect and trim comments later in the line
             if(c == '#') {
@@ -80,35 +77,21 @@ void run_prepass() {
             printf("%u: %s\n", line_number, line);
 
             //remove initial whitespace
-            if(initial_whitespace != 0) {
-                size_t trimmed_line_len = strlen(line) - initial_whitespace;
-                char* trimmed_line = str_right(line, trimmed_line_len);
-                snprintf(line, trimmed_line_len, "%s", trimmed_line);
-                free(trimmed_line);
-            }
+            char* trimmed_line = str_trim_initial_whitespace(line);
+            snprintf(line, strlen(trimmed_line)+1, "%s", trimmed_line);
+            free(trimmed_line);
 
+            //remvoe trailing whitepsace
+            trimmed_line = str_trim_trailing_whitespace(line);
+            snprintf(line, strlen(trimmed_line)+1, "%s", trimmed_line);
+            free(trimmed_line);
+            
             //remove extra whitespace between operands
-            char final_line[MAX_LINE_LEN] = {0};
-            bool last_char_was_space = false;
-            bool current_char_is_space = false;
-            int line_pos = 0;
-            for(size_t j = 0; j < strlen(line); j++) {
-                //replace tabs with spaces for uniformity
-                if(line[j] == '\t')
-                    line[j] = ' ';
-
-                last_char_was_space = current_char_is_space;
-                current_char_is_space = (line[j] == ' ');
-
-                if(!(last_char_was_space && current_char_is_space)) {
-                    //Only discard lines when we have multiple spaces in a row
-                    final_line[line_pos] = line[j];
-                    line_pos++;
-                }
-            }
+            trimmed_line = str_normalize_whitespace(line);
             
             //add line to lines array
-            snprintf(lines_arr[num_lines].line, MAX_LINE_LEN, "%s", final_line);
+            snprintf(lines_arr[num_lines].line, MAX_LINE_LEN, "%s", trimmed_line);
+            free(trimmed_line);
             lines_arr[num_lines++].line_num = line_number;
 
         } else if(entire_line_is_comment) {
