@@ -18,8 +18,8 @@ unsigned int len_symb_table_arr, num_symb_table_arr_entries;    //Max and curren
 unsigned int len_lines_arr, num_lines;    //Max and current length of array of symb_table entries
 line_t* lines_arr;
 
-char* src_filename;
-FILE* src_file;
+char *src_filename, *dst_filename;
+FILE *src_file, *dst_file;
 
 static int cmp(void* a, void* b) {
     return strcmp((char*)a, (char*)b);
@@ -34,6 +34,7 @@ void initialize() {
     num_lines = 0;
     lines_arr = (line_t*) checked_calloc(len_lines_arr, sizeof (line_t));
 }
+
 void run_prepass() {
     printf("\n--------%sRUNNING PREPASS%s--------\n\n", GCL_CYAN, GCL_END);
 
@@ -200,6 +201,7 @@ void run_prepass() {
     
     printf("\n%sPREPASS COMPLETED SUCCESSFULLY%s!\n--------------------------------\n\n", GCL_GREEN, GCL_END);
 }
+
 void run_mainpass() {
     printf("\n--------%sRUNNING MAINPASS%s--------\n\n",  GCL_CYAN, GCL_END);
 
@@ -229,6 +231,7 @@ void run_mainpass() {
         //Check operands for Label, and replace with addr
     }
 }
+
 void cleanup() {
     free_tree_map(symb_table_map);
     checked_free(symb_table_arr);
@@ -237,16 +240,22 @@ void cleanup() {
 }
 
 int main(int argc, char *argv[]) {
-    printf("\nGAS: Ghosh ASsembler Version 0.1\n\n");
+    printf("\n%sGAS%s: %sG%shosh %sAS%ssembler Version 0.1\n\n", GCL_GREEN, GCL_END, GCL_BOLD, GCL_END, GCL_BOLD, GCL_END);
     
     //Arg parsing
-    if(argc != 2) {
-        fprintf(stderr, "Usage: gas <filename>\n");
+    if(argc < 2 || argc > 3) {
+        fprintf(stderr, "Usage: gas <src_file> <optional:output_file>\n");
         exit(EXIT_FAILURE);
     }
     src_filename = argv[1];
     if((src_file = fopen(src_filename, "r")) == NULL) {
         fprintf(stderr, "%sERROR%s: Could not read src file %s! %s\n", GCL_RED, GCL_END, src_filename, strerror(errno));
+        exit(EXIT_FAILURE);
+    }
+
+    dst_filename = argc == 3 ? argv[2] : "out.bin";
+    if((dst_file = fopen(dst_filename, "w+")) == NULL) {
+        fprintf(stderr, "%sERROR%s: Could not open dst file %s! %s\n", GCL_RED, GCL_END, dst_filename, strerror(errno));
         exit(EXIT_FAILURE);
     }
     
