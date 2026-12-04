@@ -184,7 +184,7 @@ void run_prepass() {
                 //         *((uint16_t*)get_tree_map(symb_table_map, symb_table_arr[num_symb_table_arr_entries-1].label)));
             }
         } else {
-            addr *=2;
+            addr +=2;
         }
     }
 
