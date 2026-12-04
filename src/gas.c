@@ -69,9 +69,16 @@ void run_prepass() {
             }
         }
 
-        printf("%u: %s", line_number, line);
+        
 
         if(!only_whitespace && !entire_line_is_comment) {
+            //remove trailing newline char
+            size_t last_index = strlen(line) - 1;
+            if(line[last_index] == '\n')
+                line[last_index] = '\0';
+
+            printf("%u: %s\n", line_number, line);
+
             //remove initial whitespace
             if(initial_whitespace != 0) {
                 size_t trimmed_line_len = strlen(line) - initial_whitespace;
@@ -79,11 +86,6 @@ void run_prepass() {
                 snprintf(line, trimmed_line_len, "%s", trimmed_line);
                 free(trimmed_line);
             }
-
-            //remove trailing newline char
-            size_t last_index = strlen(line) - 1;
-            if(line[last_index] == '\n')
-                line[last_index] = '\0';
 
             //remove extra whitespace between operands
             char final_line[MAX_LINE_LEN] = {0};
