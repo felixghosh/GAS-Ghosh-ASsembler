@@ -69,6 +69,8 @@ void run_prepass() {
             }
         }
 
+        printf("%u: %s", line_number, line);
+
         if(!only_whitespace && !entire_line_is_comment) {
             //remove initial whitespace
             if(initial_whitespace != 0) {
@@ -83,12 +85,30 @@ void run_prepass() {
             if(line[last_index] == '\n')
                 line[last_index] = '\0';
 
-            //add line to lines array
-            snprintf(lines_arr[num_lines].line, MAX_LINE_LEN, "%s", line);
-            lines_arr[num_lines].line_num = line_number;
+            //remove extra whitespace between operands
+            char final_line[MAX_LINE_LEN] = {0};
+            bool last_char_was_space = false;
+            bool current_char_is_space = false;
+            int line_pos = 0;
+            for(size_t j = 0; j < strlen(line); j++) {
+                //replace tabs with spaces for uniformity
+                if(line[j] == '\t')
+                    line[j] = ' ';
 
-            printf("%u: %s\n", line_number, lines_arr[num_lines].line);
-            num_lines++;
+                last_char_was_space = current_char_is_space;
+                current_char_is_space = (line[j] == ' ');
+
+                if(!(last_char_was_space && current_char_is_space)) {
+                    //Only discard lines when we have multiple spaces in a row
+                    final_line[line_pos] = line[j];
+                    line_pos++;
+                }
+            }
+            
+            //add line to lines array
+            snprintf(lines_arr[num_lines].line, MAX_LINE_LEN, "%s", final_line);
+            lines_arr[num_lines++].line_num = line_number;
+
         } else if(entire_line_is_comment) {
             printf("%u: ONLY COMMENT ON LINE\n", line_number);
         } else {
@@ -109,9 +129,6 @@ void run_prepass() {
         fprintf(stderr, "%sERROR%s: An error was encountered when reading from src_file: %s! %s\n", GCL_RED, GCL_END, src_filename, strerror(errno));
     }
 
-    //TODO
-    //Ensure even padding of a single space between operands
-
     printf("\n%sPRINTING PREPROCESSED TEXT%s:\n", GCL_GREEN, GCL_END);
     uint16_t addr = 0;
     for(unsigned int i = 0; i < num_lines; i++) {
@@ -126,6 +143,7 @@ void run_prepass() {
 
     addr = 0;
     for(unsigned int i = 0; i < num_lines; i++) {
+        //Label, add to symbol table
         if(lines_arr[i].line[0] == ':') {
             char label[MAX_LABEL_LEN+1] = {0};
             unsigned int j = 1;
@@ -184,7 +202,10 @@ void run_prepass() {
                 //         contains_tree_map(symb_table_map, symb_table_arr[num_symb_table_arr_entries-1].label), 
                 //         *((uint16_t*)get_tree_map(symb_table_map, symb_table_arr[num_symb_table_arr_entries-1].label)));
             }
-        } else {
+        } 
+        
+        //Not a label, instruction. Advance addr counter
+        else {
             addr +=2;
         }
     }
@@ -216,7 +237,7 @@ void run_mainpass() {
             //Indentify OPCODE
             char opcode[MAX_OPCODE_LEN+1] = {0};
             unsigned int j = 0;
-            while(lines_arr[i].line[j] != ' '){
+            while(lines_arr[i].line[j] != ' ') {
                 opcode[j] = lines_arr[i].line[j];
                 j++;
                 if(j == MAX_OPCODE_LEN+1) {
