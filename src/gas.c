@@ -66,7 +66,6 @@ void run_prepass() {
             }
         }
 
-        
 
         if(!only_whitespace && !entire_line_is_comment) {
             //remove trailing newline char
@@ -81,7 +80,7 @@ void run_prepass() {
             snprintf(line, strlen(trimmed_line)+1, "%s", trimmed_line);
             free(trimmed_line);
 
-            //remvoe trailing whitepsace
+            //remove trailing whitespace
             trimmed_line = str_trim_trailing_whitespace(line);
             snprintf(line, strlen(trimmed_line)+1, "%s", trimmed_line);
             free(trimmed_line);
