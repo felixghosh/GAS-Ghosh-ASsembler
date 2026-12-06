@@ -6,6 +6,7 @@
 #define MAX_LABEL_LEN 256
 #define MAX_LINE_LEN 1024
 #define MAX_OPCODE_LEN 10
+#define MAX_OPERAND_LEN 6 // minus sign + 32768
 
 typedef struct symb_table_entry {
     char        label[MAX_LABEL_LEN];

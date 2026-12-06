@@ -25,6 +25,49 @@ static int cmp(void* a, void* b) {
     return strcmp((char*)a, (char*)b);
 }
 
+void read_one_operand(const char *line, unsigned int offset, char *op1) {
+    unsigned int i = 0;
+    while(line[++offset] != '\0')
+        op1[i++] = line[offset];
+}
+
+void read_two_operands(const char *line, unsigned int offset, char *op1, char *op2) {
+    unsigned int i = 0;
+    while(line[++offset] != ' ')
+        op1[i++] = line[offset];
+    
+    i = 0;
+    while(line[++offset] != '\0')
+        op2[i++] = line[offset];
+}
+
+void read_three_operands(const char *line, unsigned int offset, char *op1, char *op2, char *op3) {
+    unsigned int i = 0;
+    while(line[++offset] != ' ')
+        op1[i++] = line[offset];
+    i = 0;
+    while(line[++offset] != ' ')
+        op2[i++] = line[offset];
+    i = 0;
+    while(line[++offset] != '\0')
+        op3[i++] = line[offset];
+}
+
+uint8_t decode_operand(const char *op) {
+    uint8_t ret;
+    if(op[0] == 'r') {
+        ret = (uint8_t)(op[1] - 48); //decode ascii to int
+    } else {
+        int op_int = atoi(op);
+        if(op_int >= 256) {
+            fprintf(stderr, "%sERROR:%s operand %s larger than maximum value of 255!\n", GCL_RED, GCL_END, op);
+            exit(EXIT_FAILURE);
+        }
+        ret = (uint8_t)op_int;
+    }
+    return ret;
+}
+
 void initialize() {
     symb_table_map = new_tree_map(NULL, NULL, &cmp);
     len_symb_table_arr = 256;
@@ -220,6 +263,9 @@ void run_mainpass() {
         if(lines_arr[i].line[0] != ':') {
             //Indentify OPCODE
             char opcode[MAX_OPCODE_LEN+1] = {0};
+            char op1[MAX_OPERAND_LEN+1] = {0};
+            char op2[MAX_OPERAND_LEN+1] = {0};
+            //char op3[MAX_OPERAND_LEN+1] = {0};
             unsigned int j = 0;
             while(lines_arr[i].line[j] != ' ') {
                 opcode[j] = lines_arr[i].line[j];
@@ -230,6 +276,50 @@ void run_mainpass() {
                 }
             }
             printf("OPCODE: %s\n", opcode);
+            uint8_t bytes[2] = {0};
+            if(strcmp(opcode, "add") == 0) {
+                bytes[1] = (0x00 << 4) & 0xF0; //opcode
+                read_two_operands(lines_arr[i].line, j, op1, op2);
+                uint8_t op1_decoded = decode_operand(op1);
+                uint8_t op2_decoded = decode_operand(op2);
+                bytes[1] |= op1_decoded & 0x0F;
+                bytes[0] = op2_decoded;
+            } else if(strcmp(opcode, "addi") == 0) {
+                bytes[1] = (0x01 << 4) & 0xF0; //opcode
+                read_two_operands(lines_arr[i].line, j, op1, op2);
+                uint8_t op1_decoded = decode_operand(op1);
+                uint8_t op2_decoded = decode_operand(op2);
+                bytes[1] |= op1_decoded & 0x0F;
+                bytes[0] = op2_decoded;
+            } else if(strcmp(opcode, "load") == 0) {
+                bytes[1] = (0x02 << 4) & 0xF0; //opcode
+                read_two_operands(lines_arr[i].line, j, op1, op2);
+                uint8_t op1_decoded = decode_operand(op1);
+                uint8_t op2_decoded = decode_operand(op2);
+                bytes[1] |= op1_decoded & 0x0F;
+                bytes[0] = op2_decoded;
+            } else if(strcmp(opcode, "sub") == 0) {
+                bytes[1] = (0x03 << 4) & 0xF0; //opcode
+                read_two_operands(lines_arr[i].line, j, op1, op2);
+                uint8_t op1_decoded = decode_operand(op1);
+                uint8_t op2_decoded = decode_operand(op2);
+                bytes[1] |= op1_decoded & 0x0F;
+                bytes[0] = op2_decoded;
+            } else if(strcmp(opcode, "trap") == 0) {
+                bytes[1] = (0x04 << 4) & 0xF0; //opcode
+                read_one_operand(lines_arr[i].line, j, op1);
+                uint8_t op1_decoded = decode_operand(op1);
+                bytes[0] = op1_decoded;
+            } else if(strcmp(opcode, "inc") == 0) {
+                bytes[1] = (0x05 << 4) & 0xF0; //opcode
+                read_one_operand(lines_arr[i].line, j, op1);
+                uint8_t op1_decoded = decode_operand(op1);
+                bytes[0] = op1_decoded;
+            } else {
+                fprintf(stderr, "%sERROR%s: Unrecognized opcode %s on line %u!\n", GCL_RED, GCL_END, opcode, lines_arr[i].line_num);
+                exit(EXIT_FAILURE);
+            }
+            fprintf(dst_file, "%02X%02X\n", bytes[1], bytes[0]);
         }
         
 
