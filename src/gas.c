@@ -53,7 +53,7 @@ void read_three_operands(const char *line, unsigned int offset, char *op1, char 
         op3[i++] = line[offset];
 }
 
-uint8_t decode_operand(const char *op) {
+uint8_t encode_operand(const char *op) {
     uint8_t ret;
     if(op[0] == 'r') {
         ret = (uint8_t)(op[1] - 48); //decode ascii to int
@@ -253,14 +253,12 @@ void run_prepass() {
 void run_mainpass() {
     printf("\n--------%sRUNNING MAINPASS%s--------\n\n",  GCL_CYAN, GCL_END);
 
-    //TODO
-    //OPEN AND WRITE TO OUTPUT FILE
-    //UPDATE ARG PARSING TO INCLUDE OPTIONAL FILENAME OR USE A STANDARD OUTPUT
-
     for(unsigned int i = 0; i < num_lines; i++) {
         
         //Don't decode label lines
         if(lines_arr[i].line[0] != ':') {
+            //TODO Check operands for Label, and replace with addr
+
             //Indentify OPCODE
             char opcode[MAX_OPCODE_LEN+1] = {0};
             char op1[MAX_OPERAND_LEN+1] = {0};
@@ -280,50 +278,47 @@ void run_mainpass() {
             if(strcmp(opcode, "add") == 0) {
                 bytes[1] = (0x00 << 4) & 0xF0; //opcode
                 read_two_operands(lines_arr[i].line, j, op1, op2);
-                uint8_t op1_decoded = decode_operand(op1);
-                uint8_t op2_decoded = decode_operand(op2);
-                bytes[1] |= op1_decoded & 0x0F;
-                bytes[0] = op2_decoded;
+                uint8_t op1_encoded = encode_operand(op1);
+                uint8_t op2_encoded = encode_operand(op2);
+                bytes[1] |= op1_encoded & 0x0F;
+                bytes[0] = op2_encoded;
             } else if(strcmp(opcode, "addi") == 0) {
                 bytes[1] = (0x01 << 4) & 0xF0; //opcode
                 read_two_operands(lines_arr[i].line, j, op1, op2);
-                uint8_t op1_decoded = decode_operand(op1);
-                uint8_t op2_decoded = decode_operand(op2);
-                bytes[1] |= op1_decoded & 0x0F;
-                bytes[0] = op2_decoded;
+                uint8_t op1_encoded = encode_operand(op1);
+                uint8_t op2_encoded = encode_operand(op2);
+                bytes[1] |= op1_encoded & 0x0F;
+                bytes[0] = op2_encoded;
             } else if(strcmp(opcode, "load") == 0) {
                 bytes[1] = (0x02 << 4) & 0xF0; //opcode
                 read_two_operands(lines_arr[i].line, j, op1, op2);
-                uint8_t op1_decoded = decode_operand(op1);
-                uint8_t op2_decoded = decode_operand(op2);
-                bytes[1] |= op1_decoded & 0x0F;
-                bytes[0] = op2_decoded;
+                uint8_t op1_encoded = encode_operand(op1);
+                uint8_t op2_encoded = encode_operand(op2);
+                bytes[1] |= op1_encoded & 0x0F;
+                bytes[0] = op2_encoded;
             } else if(strcmp(opcode, "sub") == 0) {
                 bytes[1] = (0x03 << 4) & 0xF0; //opcode
                 read_two_operands(lines_arr[i].line, j, op1, op2);
-                uint8_t op1_decoded = decode_operand(op1);
-                uint8_t op2_decoded = decode_operand(op2);
-                bytes[1] |= op1_decoded & 0x0F;
-                bytes[0] = op2_decoded;
+                uint8_t op1_encoded = encode_operand(op1);
+                uint8_t op2_encoded = encode_operand(op2);
+                bytes[1] |= op1_encoded & 0x0F;
+                bytes[0] = op2_encoded;
             } else if(strcmp(opcode, "trap") == 0) {
                 bytes[1] = (0x04 << 4) & 0xF0; //opcode
                 read_one_operand(lines_arr[i].line, j, op1);
-                uint8_t op1_decoded = decode_operand(op1);
-                bytes[0] = op1_decoded;
+                uint8_t op1_encoded = encode_operand(op1);
+                bytes[0] = op1_encoded;
             } else if(strcmp(opcode, "inc") == 0) {
                 bytes[1] = (0x05 << 4) & 0xF0; //opcode
                 read_one_operand(lines_arr[i].line, j, op1);
-                uint8_t op1_decoded = decode_operand(op1);
-                bytes[0] = op1_decoded;
+                uint8_t op1_encoded = encode_operand(op1);
+                bytes[0] = op1_encoded;
             } else {
                 fprintf(stderr, "%sERROR%s: Unrecognized opcode %s on line %u!\n", GCL_RED, GCL_END, opcode, lines_arr[i].line_num);
                 exit(EXIT_FAILURE);
             }
             fprintf(dst_file, "%02X%02X\n", bytes[1], bytes[0]);
         }
-        
-
-        //Check operands for Label, and replace with addr
     }
 }
 
