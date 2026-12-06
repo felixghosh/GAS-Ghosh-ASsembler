@@ -317,7 +317,7 @@ void run_mainpass() {
                 fprintf(stderr, "%sERROR%s: Unrecognized opcode %s on line %u!\n", GCL_RED, GCL_END, opcode, lines_arr[i].line_num);
                 exit(EXIT_FAILURE);
             }
-            fprintf(dst_file, "%02X%02X\n", bytes[1], bytes[0]);
+            fwrite(bytes, sizeof (uint8_t), 2, dst_file);
         }
     }
 }
