@@ -53,19 +53,112 @@ void read_three_operands(const char *line, unsigned int offset, char *op1, char 
         op3[i++] = line[offset];
 }
 
-uint8_t encode_operand(const char *op) {
-    uint8_t ret;
-    if(op[0] == 'r') {
-        ret = (uint8_t)(op[1] - 48); //decode ascii to int
-    } else {
-        int op_int = atoi(op);
-        if(op_int >= 256) {
-            fprintf(stderr, "%sERROR:%s operand %s larger than maximum value of 255!\n", GCL_RED, GCL_END, op);
-            exit(EXIT_FAILURE);
-        }
-        ret = (uint8_t)op_int;
+uint8_t encode_register_operand(const char *op, uint16_t line_num) {
+    if(op[0] != 'r') {
+        fprintf(stderr, "(line: %u) %sERROR:%s operand '%s' must be a register!\n", line_num, GCL_RED, GCL_END, op);
+        exit(EXIT_FAILURE);
     }
+
+    int op_int = atoi(op+1);
+
+    //check register has legal value
+    if(op_int > 15) {
+        fprintf(stderr, "(line: %u) %sERROR:%s operand '%s' larger than maximum register value of 15!\n", line_num, GCL_RED, GCL_END, op);
+        exit(EXIT_FAILURE);
+    }
+
+    uint8_t ret = (uint8_t)op_int;
     return ret;
+}
+
+uint8_t encode_immediate_operand(const char *op, uint16_t line_num) {
+    int op_int = atoi(op);
+
+    if(op_int >= 256) {
+        fprintf(stderr, "(line: %u) %sERROR:%s operand '%s' larger than maximum value of 255!\n", line_num, GCL_RED, GCL_END, op);
+        exit(EXIT_FAILURE);
+    }
+
+    uint8_t ret = (uint8_t)op_int;
+    return ret;
+}
+
+uint16_t encode_a_type_instruction(const line_t *line, uint8_t opcode, unsigned int opcode_offset) {
+    uint16_t bytes = 0;
+    char op1[MAX_OPERAND_LEN+1] = {0};
+    char op2[MAX_OPERAND_LEN+1] = {0};
+    char op3[MAX_OPERAND_LEN+1] = {0};
+
+    
+    read_three_operands(line->line, opcode_offset, op1, op2, op3);
+    uint8_t op1_encoded = encode_register_operand(op1, line->line_num);
+    uint8_t op2_encoded = encode_register_operand(op2, line->line_num);
+    uint8_t op3_encoded = encode_register_operand(op3, line->line_num);
+
+    bytes |= (uint16_t) ((opcode      << 12) & 0xF000);
+    bytes |= (uint16_t) ((op1_encoded << 8)  & 0x0F00);
+    bytes |= (uint16_t) ((op2_encoded << 4)  & 0x00F0);
+    bytes |= (uint16_t) ( op3_encoded        & 0x000F);
+    return bytes;
+}
+
+uint16_t encode_b_type_instruction(const line_t *line, uint8_t opcode, unsigned int opcode_offset) {
+    uint16_t bytes = 0;
+    char op1[MAX_OPERAND_LEN+1] = {0};
+    char op2[MAX_OPERAND_LEN+1] = {0};
+    char op3[MAX_OPERAND_LEN+1] = {0};
+
+    
+    read_three_operands(line->line, opcode_offset, op1, op2, op3);
+    uint8_t op1_encoded = encode_register_operand(op1, line->line_num);
+    uint8_t op2_encoded = encode_register_operand(op2, line->line_num);
+    uint8_t op3_encoded = encode_immediate_operand(op3, line->line_num);
+    if(op3_encoded > 15) {
+        fprintf(stderr, "(line: %u) %sERROR:%s operand '%u' larger than maximum immediate value of 15!\n", line->line_num, GCL_RED, GCL_END, op3_encoded);
+        exit(EXIT_FAILURE);
+    }
+
+    bytes |= (uint16_t) ((opcode      << 12) & 0xF000);
+    bytes |= (uint16_t) ((op1_encoded << 8)  & 0x0F00);
+    bytes |= (uint16_t) ((op2_encoded << 4)  & 0x00F0);
+    bytes |= (uint16_t) ( op3_encoded        & 0x000F);
+    return bytes;
+}
+
+uint16_t encode_c_type_instruction(const line_t *line, uint8_t opcode, unsigned int opcode_offset) {
+    uint16_t bytes = 0;
+    char op1[MAX_OPERAND_LEN+1] = {0};
+    char op2[MAX_OPERAND_LEN+1] = {0};
+
+    
+    read_two_operands(line->line, opcode_offset, op1, op2);
+    uint8_t op1_encoded = encode_register_operand(op1, line->line_num);
+    uint8_t op2_encoded = encode_immediate_operand(op2, line->line_num);
+
+    bytes |= (uint16_t) ((opcode      << 12) & 0xF000);
+    bytes |= (uint16_t) ((op1_encoded << 8)  & 0x0F00);
+    bytes |= (uint16_t)  (op2_encoded        & 0x00FF);
+    return bytes;
+}
+
+uint16_t encode_d_type_instruction(const line_t *line, uint8_t opcode, unsigned int opcode_offset) {
+    uint16_t bytes = 0;
+    char op1[MAX_OPERAND_LEN+1] = {0};
+
+    
+    read_one_operand(line->line, opcode_offset, op1);
+    uint8_t op1_encoded = encode_register_operand(op1, line->line_num);
+
+    bytes |= (uint16_t) ((opcode      << 12) & 0xF000);
+    bytes |= (uint16_t) ((op1_encoded << 8)  & 0x0F00);
+    return bytes;
+}
+
+uint16_t encode_e_type_instruction(uint8_t opcode) {
+    uint16_t bytes = 0;
+
+    bytes |= (uint16_t) ((opcode      << 12) & 0xF000);
+    return bytes;
 }
 
 void initialize() {
@@ -261,11 +354,10 @@ void run_mainpass() {
 
             //Indentify OPCODE
             char opcode[MAX_OPCODE_LEN+1] = {0};
-            char op1[MAX_OPERAND_LEN+1] = {0};
-            char op2[MAX_OPERAND_LEN+1] = {0};
             //char op3[MAX_OPERAND_LEN+1] = {0};
             unsigned int j = 0;
-            while(lines_arr[i].line[j] != ' ') {
+            size_t line_len = strlen(lines_arr[i].line);
+            while(lines_arr[i].line[j] != ' ' && j < line_len) {
                 opcode[j] = lines_arr[i].line[j];
                 j++;
                 if(j == MAX_OPCODE_LEN+1) {
@@ -273,51 +365,44 @@ void run_mainpass() {
                     exit(EXIT_FAILURE);
                 }
             }
-            printf("OPCODE: %s\n", opcode);
-            uint8_t bytes[2] = {0};
+            printf("OPCODE: %s%6s%s | ", GCL_CYAN, opcode, GCL_END);
+            uint16_t bytes;
             if(strcmp(opcode, "add") == 0) {
-                bytes[1] = (0x00 << 4) & 0xF0; //opcode
-                read_two_operands(lines_arr[i].line, j, op1, op2);
-                uint8_t op1_encoded = encode_operand(op1);
-                uint8_t op2_encoded = encode_operand(op2);
-                bytes[1] |= op1_encoded & 0x0F;
-                bytes[0] = op2_encoded;
+                bytes = encode_a_type_instruction(lines_arr+i, 0x0, j);
             } else if(strcmp(opcode, "addi") == 0) {
-                bytes[1] = (0x01 << 4) & 0xF0; //opcode
-                read_two_operands(lines_arr[i].line, j, op1, op2);
-                uint8_t op1_encoded = encode_operand(op1);
-                uint8_t op2_encoded = encode_operand(op2);
-                bytes[1] |= op1_encoded & 0x0F;
-                bytes[0] = op2_encoded;
-            } else if(strcmp(opcode, "load") == 0) {
-                bytes[1] = (0x02 << 4) & 0xF0; //opcode
-                read_two_operands(lines_arr[i].line, j, op1, op2);
-                uint8_t op1_encoded = encode_operand(op1);
-                uint8_t op2_encoded = encode_operand(op2);
-                bytes[1] |= op1_encoded & 0x0F;
-                bytes[0] = op2_encoded;
+                bytes = encode_b_type_instruction(lines_arr+i, 0x1, j);
             } else if(strcmp(opcode, "sub") == 0) {
-                bytes[1] = (0x03 << 4) & 0xF0; //opcode
-                read_two_operands(lines_arr[i].line, j, op1, op2);
-                uint8_t op1_encoded = encode_operand(op1);
-                uint8_t op2_encoded = encode_operand(op2);
-                bytes[1] |= op1_encoded & 0x0F;
-                bytes[0] = op2_encoded;
-            } else if(strcmp(opcode, "trap") == 0) {
-                bytes[1] = (0x04 << 4) & 0xF0; //opcode
-                read_one_operand(lines_arr[i].line, j, op1);
-                uint8_t op1_encoded = encode_operand(op1);
-                bytes[0] = op1_encoded;
-            } else if(strcmp(opcode, "inc") == 0) {
-                bytes[1] = (0x05 << 4) & 0xF0; //opcode
-                read_one_operand(lines_arr[i].line, j, op1);
-                uint8_t op1_encoded = encode_operand(op1);
-                bytes[0] = op1_encoded;
+                bytes = encode_a_type_instruction(lines_arr+i, 0x2, j);
+            } else if(strcmp(opcode, "and") == 0) {
+                bytes = encode_a_type_instruction(lines_arr+i, 0x3, j);
+            } else if(strcmp(opcode, "or") == 0) {
+                bytes = encode_a_type_instruction(lines_arr+i, 0x4, j);
+            } else if(strcmp(opcode, "lsft") == 0) {
+                bytes = encode_c_type_instruction(lines_arr+i, 0x5, j);
+            } else if(strcmp(opcode, "read") == 0) {
+                bytes = encode_b_type_instruction(lines_arr+i, 0x6, j);
+            } else if(strcmp(opcode, "write") == 0) {
+                bytes = encode_b_type_instruction(lines_arr+i, 0x7, j);
+            } else if(strcmp(opcode, "movl") == 0) {
+                bytes = encode_c_type_instruction(lines_arr+i, 0x8, j);
+            } else if(strcmp(opcode, "movu") == 0) {
+                bytes = encode_c_type_instruction(lines_arr+i, 0x9, j);
+            } else if(strcmp(opcode, "jmpz") == 0) {
+                bytes = encode_d_type_instruction(lines_arr+i, 0xA, j);
+            } else if(strcmp(opcode, "jmpnz") == 0) {
+                bytes = encode_d_type_instruction(lines_arr+i, 0xB, j);
+            } else if(strcmp(opcode, "output") == 0) {
+                bytes = encode_d_type_instruction(lines_arr+i, 0xC, j);
+            } else if(strcmp(opcode, "input") == 0) {
+                bytes = encode_d_type_instruction(lines_arr+i, 0xD, j);
+            } else if(strcmp(opcode, "halt") == 0) {
+                bytes = encode_e_type_instruction(0xE);
             } else {
                 fprintf(stderr, "%sERROR%s: Unrecognized opcode %s on line %u!\n", GCL_RED, GCL_END, opcode, lines_arr[i].line_num);
                 exit(EXIT_FAILURE);
             }
-            fwrite(bytes, sizeof (uint8_t), 2, dst_file);
+            printf("bytes: %s%04X%s\n", GCL_GREEN, bytes, GCL_END);
+            fwrite(&bytes, sizeof (uint16_t), 1, dst_file);
         }
     }
 }
