@@ -388,8 +388,10 @@ void run_mainpass() {
             } else if(strcmp(opcode, "movu") == 0) {
                 bytes = encode_c_type_instruction(lines_arr+i, 0x9, j);
             } else if(strcmp(opcode, "jmpz") == 0) {
+                //TODO - handle labels
                 bytes = encode_d_type_instruction(lines_arr+i, 0xA, j);
             } else if(strcmp(opcode, "jmpnz") == 0) {
+                //TODO - handle labels
                 bytes = encode_d_type_instruction(lines_arr+i, 0xB, j);
             } else if(strcmp(opcode, "output") == 0) {
                 bytes = encode_d_type_instruction(lines_arr+i, 0xC, j);
@@ -415,7 +417,6 @@ void cleanup() {
 }
 
 int main(int argc, char *argv[]) {
-    printf("\n%sGAS%s: %sG%shosh %sAS%ssembler Version 0.1\n\n", GCL_GREEN, GCL_END, GCL_BOLD, GCL_END, GCL_BOLD, GCL_END);
     
     //Arg parsing
     if(argc < 2 || argc > 3) {
@@ -433,12 +434,16 @@ int main(int argc, char *argv[]) {
         fprintf(stderr, "%sERROR%s: Could not open dst file %s! %s\n", GCL_RED, GCL_END, dst_filename, strerror(errno));
         exit(EXIT_FAILURE);
     }
+
+    printf("\n%sGAS%s: %sG%shosh %sAS%ssembler Version 0.1\n\n", GCL_GREEN, GCL_END, GCL_BOLD, GCL_END, GCL_BOLD, GCL_END);
     
     initialize();
 
     run_prepass();
 
     run_mainpass();
+
+    printf("\n--------%sPROGRAM ASSEMBLED SUCCESSFULLY%s--------\n\n",  GCL_CYAN, GCL_END);
 
     cleanup();
 

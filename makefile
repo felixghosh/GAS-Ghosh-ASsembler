@@ -2,7 +2,7 @@ FLAGS = -Wall -Wextra -pedantic $(DEBUG_FLAGS) $(OPTIMIZATION_FLAGS)
 DEBUG_FLAGS = -g -DGCL_DEBUG -fanalyzer -Wshadow -Wconversion -Wdouble-promotion -Wundef -fsanitize=address,undefined
 OPTIMIZATION_FLAGS = 
 GAS_OBJECTS = obj/gas.o
-CC = gcc
+CC = gcc-14
 LIBS = -lgcl
 INCLUDES = -I include
 
@@ -15,13 +15,13 @@ release: $(GAS_OBJECTS) $(LIBS)
 	$(CC) $(FLAGS) $(INCLUDES) $(GAS_OBJECTS) $(LIBS) -o gas
 
 test: debug
-	./gas test/test.gas
+	./gas test/test0.gas
 
 valgrind: debug
-	valgrind ./gas test/test.gas
+	valgrind ./gas test/test0.gas
 
 clear:
-	rm a.out $(OBJECTS)
+	rm a.out $(GAS_OBJECTS)
 
 clean: clear main
 

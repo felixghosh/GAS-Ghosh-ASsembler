@@ -1,0 +1,25 @@
+movl r1 71
+output r1
+movl r1 73
+output r1
+movl r1 83
+output r1
+movl r1 65
+output r1
+movl r1 32
+output r1
+movl r1 76
+output r1
+movl r1 73
+output r1
+movl r1 86
+output r1
+movl r1 69
+output r1
+movl r1 83
+output r1
+movl r1 33
+output r1
+movl r1 10
+output r1
+halt
