@@ -7,6 +7,7 @@
 #define MAX_LINE_LEN 1024
 #define MAX_OPCODE_LEN 10
 #define MAX_OPERAND_LEN 6 // minus sign + 32768
+#define MAX_LITERAL_WIDTH 5 //largest 16b number has 5 digits
 
 typedef struct symb_table_entry {
     char        label[MAX_LABEL_LEN];

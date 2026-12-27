@@ -135,7 +135,7 @@ void run_prepass() {
             unsigned int j = 1;
             while(lines_arr[i].line[j] != ' ' && lines_arr[i].line[j] != '\t' && lines_arr[i].line[j] != '\n' && lines_arr[i].line[j] != '\0') {
                 if(j == MAX_LABEL_LEN+1) {
-                    //Label can be MAX_LABLE_LINE - 1 at most, since the last byte is needed for the null character
+                    //Label can be MAX_LABEL_LINE - 1 at most, since the last byte is needed for the null character
                     fprintf(stderr, "%sERROR%s: label too long to fit in label buffer at line %u!\n Max label length is %u!\n", GCL_RED, GCL_END, lines_arr[i].line_num, MAX_LABEL_LEN);
                     exit(EXIT_FAILURE);
                 }
@@ -204,13 +204,50 @@ void run_mainpass() {
         
         //Don't decode label lines
         if(lines_arr[i].line[0] != ':') {
-            //TODO Check operands for Label, and replace with addr
+            //Check operands for Label, and replace with addr. Max 1 label per line
+            unsigned int label_index = 0;
+            size_t line_len = strlen(lines_arr[i].line);
+            bool contains_label = false;
+            while(label_index < line_len) {
+                if(lines_arr[i].line[label_index] == ':') {
+                    contains_label = true;
+                    break;
+                }
+                label_index++;
+            }
+
+            if(contains_label) {
+                char label[MAX_LABEL_LEN] = {0};
+                unsigned int label_buf_index = 0;
+                unsigned int label_line_index = label_index;
+                label_index++;
+                //Labels can replace immediates which currently always come last in the instruction.
+                //Future instructions might allow immediates in the middle, so might as well check for space as well.
+                while(lines_arr[i].line[label_index] != '\0' && lines_arr[i].line[label_index] != ' ')
+                    label[label_buf_index++] = lines_arr[i].line[label_index++];
+                
+                printf("In line %u: '%s', extracted label: %s%s%s\n", lines_arr[i].line_num, lines_arr[i].line, GCL_YELLOW, label, GCL_END);
+
+                //check if the label exists
+                if(!contains_tree_map(symb_table_map, (void*)label)) {
+                    fprintf(stderr, "%sERROR%s: label '%s%s%s' on line %u does not match any label from source file!\n", GCL_RED, GCL_END, GCL_BOLD, label, GCL_END, lines_arr[i].line_num);
+                    exit(EXIT_FAILURE);
+                }
+                    
+                uint16_t label_address = *((uint16_t*)(get_tree_map(symb_table_map, (void*)label)));
+                printf("Label '%s%s%s' mapped to addr %s%04X%s\n", GCL_BOLD, label, GCL_END, GCL_BOLD, label_address, GCL_END);
+                char label_address_string[MAX_LITERAL_WIDTH+1] = {0};
+                snprintf(label_address_string, MAX_LITERAL_WIDTH, "%hu", label_address);
+                size_t label_address_string_len = strlen(label_address_string);
+                unsigned int j;
+                for(j = 0; j <= label_address_string_len; j++)
+                    lines_arr[i].line[label_line_index+j] = label_address_string[j]; //Include null byte to terminate the line string. Will need to be updated if I want to support labels in the middle of instructions.
+            }
 
             //Indentify OPCODE
             char opcode[MAX_OPCODE_LEN+1] = {0};
-            //char op3[MAX_OPERAND_LEN+1] = {0};
             unsigned int j = 0;
-            size_t line_len = strlen(lines_arr[i].line);
+            
             while(lines_arr[i].line[j] != ' ' && j < line_len) {
                 opcode[j] = lines_arr[i].line[j];
                 j++;
