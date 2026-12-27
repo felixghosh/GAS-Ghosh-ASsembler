@@ -17,13 +17,13 @@ release: $(GAS_OBJECTS) $(LIBS)
 test: debug
 	./gas test/test0.gas
 
-valgrind: debug
+valgrind: release
 	valgrind ./gas test/test0.gas
 
 clear:
-	rm a.out $(GAS_OBJECTS)
+	rm gas $(GAS_OBJECTS)
 
-clean: clear main
+clean: clear release
 
 obj/gas.o: src/gas.c include/gas.h
 	$(CC) -c $(FLAGS) $(INCLUDES) src/gas.c -o obj/gas.o
