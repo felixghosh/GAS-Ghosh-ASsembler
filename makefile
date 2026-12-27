@@ -1,7 +1,7 @@
 FLAGS = -Wall -Wextra -pedantic $(DEBUG_FLAGS) $(OPTIMIZATION_FLAGS)
 DEBUG_FLAGS = -g -DGCL_DEBUG -fanalyzer -Wshadow -Wconversion -Wdouble-promotion -Wundef -fsanitize=address,undefined
 OPTIMIZATION_FLAGS = 
-GAS_OBJECTS = obj/gas.o
+GAS_OBJECTS = obj/gas.o obj/encode.o obj/operand_parse.o
 CC = gcc-14
 LIBS = -lgcl
 INCLUDES = -I include
@@ -27,3 +27,9 @@ clean: clear main
 
 obj/gas.o: src/gas.c include/gas.h
 	$(CC) -c $(FLAGS) $(INCLUDES) src/gas.c -o obj/gas.o
+
+obj/encode.o: src/encode.c include/encode.h
+	$(CC) -c $(FLAGS) $(INCLUDES) src/encode.c -o obj/encode.o
+
+obj/operand_parse.o: src/operand_parse.c include/operand_parse.h
+	$(CC) -c $(FLAGS) $(INCLUDES) src/operand_parse.c -o obj/operand_parse.o
