@@ -7,10 +7,12 @@
 #include <gcl_mem.h>
 #include <gcl_string.h>
 #include <gcl_colors.h>
+#include <gcl_debug.h>
 
 #include "gas.h"
 #include "encode.h"
 
+unsigned int gcl_program_verbosity_level = 0;
 
 //Pass persistant variables
 tree_map_t* symb_table_map;                                 //Set for mapping symbol strings to addresses 
@@ -38,10 +40,10 @@ void initialize() {
 }
 
 void run_prepass() {
-    printf("\n--------%sRUNNING PREPASS%s--------\n\n", GCL_CYAN, GCL_END);
+    debug_printf(2,  "\n--------%sRUNNING PREPASS%s--------\n\n", GCL_CYAN, GCL_END);
 
     //--------PREPROCESSING--------
-    printf("%sPREPROCESSING SOURCE FILE%s:\n", GCL_GREEN, GCL_END);
+    debug_printf(2,  "%sPREPROCESSING SOURCE FILE%s:\n", GCL_GREEN, GCL_END);
 
     // Get all lines, record line number,
     uint16_t line_number = 0;
@@ -75,7 +77,7 @@ void run_prepass() {
             if(line[last_index] == '\n')
                 line[last_index] = '\0';
 
-            printf("%u: %s\n", line_number, line);
+            debug_printf(2,  "%u: %s\n", line_number, line);
 
             //remove initial whitespace
             char* trimmed_line = str_trim_initial_whitespace(line);
@@ -96,9 +98,9 @@ void run_prepass() {
             lines_arr[num_lines++].line_num = line_number;
 
         } else if(entire_line_is_comment) {
-            printf("%u: ONLY COMMENT ON LINE\n", line_number);
+            debug_printf(2,  "%u: ONLY COMMENT ON LINE\n", line_number);
         } else {
-           printf("%u: ONLY WHITESPACE ON LINE\n", line_number);
+           debug_printf(2,  "%u: ONLY WHITESPACE ON LINE\n", line_number);
         }
 
         if(num_lines == len_lines_arr) {
@@ -115,17 +117,17 @@ void run_prepass() {
         fprintf(stderr, "%sERROR%s: An error was encountered when reading from src_file: %s! %s\n", GCL_RED, GCL_END, src_filename, strerror(errno));
     }
 
-    printf("\n%sPRINTING PREPROCESSED TEXT%s:\n", GCL_GREEN, GCL_END);
+    debug_printf(2,  "\n%sPRINTING PREPROCESSED TEXT%s:\n", GCL_GREEN, GCL_END);
     uint16_t addr = 0;
     for(unsigned int i = 0; i < num_lines; i++) {
-        printf("%04X: line %4u: %s\n", addr, lines_arr[i].line_num, lines_arr[i].line);
+        debug_printf(2,  "%04X: line %4u: %s\n", addr, lines_arr[i].line_num, lines_arr[i].line);
         if(lines_arr[i].line[0] != ':')
             addr += 2;
     }
-    printf("\n");
+    debug_printf(2,  "\n");
 
     //--------BUILD SYMBOL TABLE--------
-    printf("\n%sBUILDING SYMBOL TABLE FROM LABELS%s:\n", GCL_GREEN, GCL_END);
+    debug_printf(2,  "\n%sBUILDING SYMBOL TABLE FROM LABELS%s:\n", GCL_GREEN, GCL_END);
 
     addr = 0;
     for(unsigned int i = 0; i < num_lines; i++) {
@@ -145,7 +147,7 @@ void run_prepass() {
             }
             symb_table_arr[num_symb_table_arr_entries].label[j-1] = '\0';
 
-            printf("Found label: '%s' at address: '%04X'! Adding to symb table\n", label, addr);
+            debug_printf(2,  "Found label: '%s' at address: '%04X'! Adding to symb table\n", label, addr);
             symb_table_arr[num_symb_table_arr_entries].addr = addr;
             insert_tree_map(symb_table_map, 
                             (void *)(symb_table_arr[num_symb_table_arr_entries].label), 
@@ -154,7 +156,7 @@ void run_prepass() {
             
             //Symb table array full, double the size
             if(num_symb_table_arr_entries == len_symb_table_arr) {
-                printf("%sSymb Table Arr is full! Doubling from len %u to %u!%s\n", GCL_YELLOW, len_symb_table_arr, len_symb_table_arr*2, GCL_END);
+                debug_printf(3,  "%sSymb Table Arr is full! Doubling from len %u to %u!%s\n", GCL_YELLOW, len_symb_table_arr, len_symb_table_arr*2, GCL_END);
                 //Allocate new array of twice the length and a new symb table
                 len_symb_table_arr *= 2;
                 tree_map_t* new_symb_table_map = new_tree_map(NULL, NULL, &cmp);
@@ -163,7 +165,6 @@ void run_prepass() {
                 // //Loop over old array, copy each entry, and insert into new symb table
                 for(j = 0; j < num_symb_table_arr_entries; j++) {
                     new_symb_table_arr[j] = symb_table_arr[j];
-                    //printf("Old: {%s: %04X}    New: {%s: %04X}\n", symb_table_arr[j].label, symb_table_arr[j].addr, new_symb_table_arr[j].label, new_symb_table_arr[j].addr);
                     insert_tree_map(new_symb_table_map, 
                                     (void *)(new_symb_table_arr[j].label), 
                                     (void*)&(new_symb_table_arr[j].addr));
@@ -185,20 +186,21 @@ void run_prepass() {
     }
 
     // Symbol table constructed. Print it :)
-    printf("\n%sCONSTRUCTION COMPLETE%s:\n",  GCL_GREEN, GCL_END);
-    printf("------ %sSYMBOL TABLE%s ------\n", GCL_GREEN, GCL_END);
+    debug_printf(2,  "\n%sCONSTRUCTION COMPLETE%s:\n",  GCL_GREEN, GCL_END);
+    debug_printf(2,  "------ %sSYMBOL TABLE%s ------\n", GCL_GREEN, GCL_END);
     for(unsigned int i = 0; i < num_symb_table_arr_entries; i++) {
-        printf("Symbol: '%s' | Addr: '%04X\n", symb_table_arr[i].label, *((uint16_t*)get_tree_map(symb_table_map, (void*)symb_table_arr[i].label)));
+        debug_printf(2,  "Symbol: '%s' | Addr: '%04X\n", symb_table_arr[i].label, *((uint16_t*)get_tree_map(symb_table_map, (void*)symb_table_arr[i].label)));
     }
-    printf("\nInternal representation (pointers to the addr values):\n");
-    print_tree_map(symb_table_map, "%s: %04X,");
+    debug_printf(3,  "\nInternal representation (pointers to the addr values):\n");
+    if(gcl_program_verbosity_level >= 2)
+        print_tree_map(symb_table_map, "%s: %04X,");
 
     
-    printf("\n%sPREPASS COMPLETED SUCCESSFULLY%s!\n--------------------------------\n\n", GCL_GREEN, GCL_END);
+    debug_printf(2,  "\n%sPREPASS COMPLETED SUCCESSFULLY%s!\n--------------------------------\n\n", GCL_GREEN, GCL_END);
 }
 
 void run_mainpass() {
-    printf("\n--------%sRUNNING MAINPASS%s--------\n\n",  GCL_CYAN, GCL_END);
+    debug_printf(2,  "\n--------%sRUNNING MAINPASS%s--------\n\n",  GCL_CYAN, GCL_END);
 
     for(unsigned int i = 0; i < num_lines; i++) {
         
@@ -225,8 +227,8 @@ void run_mainpass() {
                 //Future instructions might allow immediates in the middle, so might as well check for space as well.
                 while(lines_arr[i].line[label_index] != '\0' && lines_arr[i].line[label_index] != ' ')
                     label[label_buf_index++] = lines_arr[i].line[label_index++];
-                
-                printf("In line %u: '%s', extracted label: %s%s%s\n", lines_arr[i].line_num, lines_arr[i].line, GCL_YELLOW, label, GCL_END);
+
+                debug_printf(3,  "In line %u: '%s', extracted label: %s%s%s\n", lines_arr[i].line_num, lines_arr[i].line, GCL_YELLOW, label, GCL_END);
 
                 //check if the label exists
                 if(!contains_tree_map(symb_table_map, (void*)label)) {
@@ -235,7 +237,7 @@ void run_mainpass() {
                 }
                     
                 uint16_t label_address = *((uint16_t*)(get_tree_map(symb_table_map, (void*)label)));
-                printf("Label '%s%s%s' mapped to addr %s%04X%s\n", GCL_BOLD, label, GCL_END, GCL_BOLD, label_address, GCL_END);
+                debug_printf(3,  "Label '%s%s%s' mapped to addr %s%04X%s\n", GCL_BOLD, label, GCL_END, GCL_BOLD, label_address, GCL_END);
                 char label_address_string[MAX_LITERAL_WIDTH+1] = {0};
                 snprintf(label_address_string, MAX_LITERAL_WIDTH, "%hu", label_address);
                 size_t label_address_string_len = strlen(label_address_string);
@@ -256,7 +258,7 @@ void run_mainpass() {
                     exit(EXIT_FAILURE);
                 }
             }
-            printf("OPCODE: %s%6s%s | ", GCL_CYAN, opcode, GCL_END);
+            debug_printf(2,  "OPCODE: %s%6s%s | ", GCL_CYAN, opcode, GCL_END);
             uint16_t bytes;
             if(strcmp(opcode, "add") == 0) {
                 bytes = encode_a_type_instruction(lines_arr+i, 0x0, j);
@@ -294,7 +296,7 @@ void run_mainpass() {
                 fprintf(stderr, "%sERROR%s: Unrecognized opcode %s on line %u!\n", GCL_RED, GCL_END, opcode, lines_arr[i].line_num);
                 exit(EXIT_FAILURE);
             }
-            printf("bytes: %s%04X%s\n", GCL_GREEN, bytes, GCL_END);
+            debug_printf(2,  "bytes: %s%04X%s\n", GCL_GREEN, bytes, GCL_END);
             fwrite(&bytes, sizeof (uint16_t), 1, dst_file);
         }
     }
@@ -310,8 +312,8 @@ void cleanup() {
 int main(int argc, char *argv[]) {
     
     //Arg parsing
-    if(argc < 2 || argc > 3) {
-        fprintf(stderr, "Usage: gas <src_file> <optional:output_file>\n");
+    if(argc < 2 || argc > 5) {
+        fprintf(stderr, "Usage: gas <src_file> <optional:output_file> <optional: -v <verbosity level [1:3]>>\n");
         exit(EXIT_FAILURE);
     }
     src_filename = argv[1];
@@ -320,13 +322,37 @@ int main(int argc, char *argv[]) {
         exit(EXIT_FAILURE);
     }
 
-    dst_filename = argc == 3 ? argv[2] : "out.bin";
+    dst_filename = "out.bin";
+    if(argc >= 3 && argv[2][0] != '-') {
+        dst_filename = argv[2];
+    }
+
     if((dst_file = fopen(dst_filename, "w+")) == NULL) {
         fprintf(stderr, "%sERROR%s: Could not open dst file %s! %s\n", GCL_RED, GCL_END, dst_filename, strerror(errno));
         exit(EXIT_FAILURE);
     }
 
-    printf("\n%sGAS%s: %sG%shosh %sAS%ssembler Version 0.1\n\n", GCL_GREEN, GCL_END, GCL_BOLD, GCL_END, GCL_BOLD, GCL_END);
+    if(argc >= 3) {
+        for(int i = 0; i < argc; i++) {
+            if(argv[i][0] == '-') {
+                if(strcmp(argv[i], "-v") != 0) {
+                    fprintf(stderr, "%sERROR%s: Unrecognize option %s!\n", GCL_RED, GCL_END, argv[i]);
+                    fprintf(stderr, "Usage: gas <src_file> <optional:output_file> <optional: -v <verbosity level [1:3]>>\n");
+                    exit(EXIT_FAILURE);
+                }
+                int arg_verbosity_level = atoi(argv[i+1]);
+                if(arg_verbosity_level == 0) {
+                    fprintf(stderr, "%sERROR%s: Failed to parse verbosity level %s!\n", GCL_RED, GCL_END, argv[i+1]);
+                    fprintf(stderr, "Usage: gas <src_file> <optional:output_file> <optional: -v <verbosity level [1:3]>>\n");
+                    exit(EXIT_FAILURE);
+                }
+                gcl_program_verbosity_level = (unsigned int)arg_verbosity_level;
+            }
+        }
+        
+    }
+
+    debug_printf(1, "\n%sGAS%s: %sG%shosh %sAS%ssembler Version 0.1\n\n", GCL_GREEN, GCL_END, GCL_BOLD, GCL_END, GCL_BOLD, GCL_END);
     
     initialize();
 
@@ -334,7 +360,7 @@ int main(int argc, char *argv[]) {
 
     run_mainpass();
 
-    printf("\n--------%sPROGRAM ASSEMBLED SUCCESSFULLY%s--------\n\n",  GCL_CYAN, GCL_END);
+    debug_printf(1, "\n%sPROGRAM ASSEMBLED SUCCESSFULLY%s\n\n",  GCL_CYAN, GCL_END);
 
     cleanup();
 

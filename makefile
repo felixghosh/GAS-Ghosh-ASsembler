@@ -15,7 +15,7 @@ release: $(GAS_OBJECTS) $(LIBS)
 	$(CC) $(FLAGS) $(INCLUDES) $(GAS_OBJECTS) $(LIBS) -o gas
 
 test: debug
-	./gas test/test0.gas
+	./gas test/test0.gas -v 2
 
 valgrind: release
 	valgrind ./gas test/test0.gas
