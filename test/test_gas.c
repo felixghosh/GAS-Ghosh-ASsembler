@@ -7,7 +7,7 @@
 #include <gcl_colors.h>
 
 
-#define NUM_TESTS        1
+#define NUM_TESTS        2
 #define MAX_COMMAND_LEN  512
 #define MAX_FILENAME 256
 #define MAX_BYTES 65536
@@ -117,12 +117,12 @@ int run_test(unsigned int testnum) {
     //Compare each 16b word
     for(unsigned int i = 0; i < num_words; i++) {
         char bytes[5] = {0};
-        memcpy(bytes, (expected_bytes + i*2), 4);
+        memcpy(bytes, (expected_bytes + i*4), 4);
         uint16_t expected_word = (uint16_t)(strtoul(bytes, NULL, 16));
         uint16_t output_word = *(uint16_t*)(output_bytes+i*2);
         if(output_word != expected_word) {
             fprintf(testlog, "%sERROR%s: test %u: Word missmatch detected for word number %s%d%s!\nOutput binary: %s%04X%s\nExpected word: %s%04X%s\n", 
-            GCL_RED, GCL_END, testnum, GCL_BOLD, i, GCL_END, GCL_YELLOW, output_word, GCL_END, GCL_YELLOW, expected_word, GCL_END);
+            GCL_RED, GCL_END, testnum, GCL_BOLD, i+1, GCL_END, GCL_YELLOW, output_word, GCL_END, GCL_YELLOW, expected_word, GCL_END);
         goto label_fail;
         }
     }
@@ -161,9 +161,11 @@ int main() {
     }
 
     system("rm test/test_gas");
-    if(num_failures == 0)
+    if(num_failures == 0) {
         printf("\n%sSUCCESS%s! All tests completed!\n", GCL_GREEN, GCL_END);
-    else
+        return(EXIT_SUCCESS);
+    } else {
         printf("\n%sFAILURE%s! %d/%d tests did not complete successfully!\n", GCL_RED, GCL_END, num_failures, num_failures+num_successes);
-    return(EXIT_SUCCESS);
+        return(EXIT_FAILURE);
+    }
 }

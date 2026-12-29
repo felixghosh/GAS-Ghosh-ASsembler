@@ -1,0 +1,15 @@
+add r1 r2 r3
+addi r1 r2 7
+sub r1 r2 r3
+and r1 r2 r3
+or r1 r2 r3
+lsft r1 4
+read r1 r2 9
+write r1 r2 8
+movl r9 255
+movu r9 183
+jmpz r2
+jmpnz r8
+output r6
+input r5
+halt
