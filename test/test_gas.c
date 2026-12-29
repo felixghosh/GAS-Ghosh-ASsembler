@@ -13,11 +13,10 @@
 #define MAX_FILENAME     256
 #define MAX_BYTES        65536
 
-// Valid assembly: Running ./gas input_test.gas returns exit code 0 and produces the exact bytes I expect.
-// Invalid assembly (syntax errors): Running ./gas bad.gas returns a non-zero exit code without crashing (no segfaults).
 
 unsigned int gcl_program_verbosity_level = 0;
 
+//Positive tests run programs with no errors. The output is checked to ensure it matches the expected encoded output bytes.
 int run_positive_test(unsigned int testnum) {
     printf("Running test %-3u Status: ", testnum);
 
@@ -140,6 +139,7 @@ int run_positive_test(unsigned int testnum) {
     return -1;
 }
 
+//Negative tests run programs with syntax errors or other issues. The return code and error message is checked to ensure it matches the expected values.
 int run_negative_test(unsigned int testnum) {
     printf("Running test %-3u Status: ", testnum);
 

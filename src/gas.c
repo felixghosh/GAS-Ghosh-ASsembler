@@ -351,7 +351,6 @@ int main(int argc, char *argv[]) {
                 gcl_program_verbosity_level = (unsigned int)arg_verbosity_level;
             }
         }
-        
     }
 
     debug_printf(1, "\n%sGAS%s: %sG%shosh %sAS%ssembler Version 0.1\n\n", GCL_GREEN, GCL_END, GCL_BOLD, GCL_END, GCL_BOLD, GCL_END);
