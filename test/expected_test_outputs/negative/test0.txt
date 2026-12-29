@@ -1,0 +1,1 @@
+[91mERROR[0m: Unrecognized opcode halts on line 1!
