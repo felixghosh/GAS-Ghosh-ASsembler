@@ -14,7 +14,13 @@ release: OPTIMIZATION_FLAGS = -O3
 release: $(GAS_OBJECTS) $(LIBS) 
 	$(CC) $(FLAGS) $(INCLUDES) $(GAS_OBJECTS) $(LIBS) -o gas
 
-test: debug
+test: debug compile_test
+	./test/test_gas
+
+compile_test:
+	$(CC) $(FLAGS) $(INCLUDES) $(LIBS) test/test_gas.c -o test/test_gas
+
+test_legacy: debug
 	./gas test/test0.gas -v 2
 
 valgrind: release
