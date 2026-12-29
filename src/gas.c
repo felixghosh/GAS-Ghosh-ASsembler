@@ -310,6 +310,8 @@ void cleanup() {
 }
 
 int main(int argc, char *argv[]) {
+    //Force stdout to be line buffered for more readable logfiles
+    setvbuf(stdout, NULL, _IOLBF, 0);
     
     //Arg parsing
     if(argc < 2 || argc > 5) {

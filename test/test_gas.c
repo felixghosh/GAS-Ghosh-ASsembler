@@ -23,7 +23,7 @@ int run_test(unsigned int testnum) {
     //Create test log file
     FILE *testlog;
     char testlog_filename[MAX_FILENAME+1] = {0};
-    sprintf(testlog_filename, "test/test_outputs/logs/test%u.log", testnum);
+    sprintf(testlog_filename, "test/test_outputs/logs/positive/test%u.log", testnum);
     if((testlog = fopen(testlog_filename, "w+")) == NULL) {
         fprintf(stderr, "%sERROR%s: Unable to create/open test logfile at %s!\n", GCL_RED, GCL_END, testlog_filename);
         exit(EXIT_FAILURE);
@@ -35,7 +35,7 @@ int run_test(unsigned int testnum) {
     //Create test command, redirects stdout and stderr to logfile
     char test_command[MAX_COMMAND_LEN+1] = {0};
     snprintf(test_command, MAX_COMMAND_LEN, 
-    "./gas test/test_programs/test%u.gas test/test_outputs/binaries/test%u.bin -v 3 >> %s 2>&1 ", 
+    "./gas test/test_programs/positive/test%u.gas test/test_outputs/binaries/positive/test%u.bin -v 3 >> %s 2>&1 ", 
     testnum, testnum, testlog_filename);
     
     //Reopen logfile and possibly print error information
@@ -70,24 +70,27 @@ int run_test(unsigned int testnum) {
         fprintf(testlog, "%sERROR%s: test %u killed by signal %s%d%s\n", GCL_RED, GCL_END, testnum, GCL_BOLD, signal_num, GCL_END);
         fclose(testlog);
         printf("%sFAILURE%s (log: %s)\n", GCL_RED, GCL_END, testlog_filename);
-        return 0;
+        return -1;
     }
 
     //Open output binary file
     FILE *output_binary;
     char output_binary_filename[MAX_FILENAME+1] = {0};
-    sprintf(output_binary_filename, "test/test_outputs/binaries/test%u.bin", testnum);
+    sprintf(output_binary_filename, "test/test_outputs/binaries/positive/test%u.bin", testnum);
     if((output_binary = fopen(output_binary_filename, "r")) == NULL) {
         fprintf(stderr, "%sERROR%s: Unable to open test binary output file at %s!\n", GCL_RED, GCL_END, output_binary_filename);
+        fclose(testlog);
         exit(EXIT_FAILURE);
     }
 
     //Open expected output text file
     FILE *expected_output;
     char expected_output_filename[MAX_FILENAME+1] = {0};
-    sprintf(expected_output_filename, "test/expected_test_outputs/test%u.txt", testnum);
+    sprintf(expected_output_filename, "test/expected_test_outputs/positive/test%u.txt", testnum);
     if((expected_output = fopen(expected_output_filename, "r")) == NULL) {
         fprintf(stderr, "%sERROR%s: Unable to open test binary output file at %s!\n", GCL_RED, GCL_END, expected_output_filename);
+        fclose(testlog);
+        fclose(output_binary);
         exit(EXIT_FAILURE);
     }
 
@@ -103,7 +106,7 @@ int run_test(unsigned int testnum) {
     }
     if(ferror(expected_output)) {
         fprintf(stderr, "%sERROR%s: An error was encountered when reading from the expected output file for test %u! %s\n", GCL_RED, GCL_END, testnum, strerror(errno));
-        exit(EXIT_FAILURE);
+        goto label_fail;
     }
 
     if(num_bytes != num_bytes_expected) {
@@ -161,6 +164,7 @@ int main() {
     }
 
     system("rm test/test_gas");
+
     if(num_failures == 0) {
         printf("\n%sSUCCESS%s! All tests completed!\n", GCL_GREEN, GCL_END);
         return(EXIT_SUCCESS);
