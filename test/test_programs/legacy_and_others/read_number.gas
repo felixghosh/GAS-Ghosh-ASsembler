@@ -1,0 +1,18 @@
+movl r0 0
+movu r0 0
+movl r10 10 #newline
+movl r1 0 #num_digits
+movl r2 0
+movu r2 1 #pointer to numbers in memory
+:loop
+    input r3
+    addi r1 r1 1    #Would be nice to have inc
+    sub r4 r10 r3   
+    movl r14 :done  # jmpz/nz macro that automatically reads a second operand and adds in 1 or 2 movl/movu instructions would b great
+    jmpz r4         # --- || ---
+    write r3 r2 0 
+    addi r2 r2 2
+    movl r14 :loop  # same as above
+    jmpz r0
+:done
+    halt

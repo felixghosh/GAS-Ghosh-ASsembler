@@ -1,0 +1,9 @@
+input r2
+input r3
+movl r4 48
+sub r2 r2 r4
+sub r3 r3 r4
+add r1 r2 r3
+add r1 r1 r4
+output r1
+halt
