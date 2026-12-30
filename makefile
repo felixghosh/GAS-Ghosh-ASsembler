@@ -13,6 +13,7 @@ release: DEBUG_FLAGS =
 release: OPTIMIZATION_FLAGS = -O3
 release: $(GAS_OBJECTS) $(LIBS) 
 	$(CC) $(FLAGS) $(INCLUDES) $(GAS_OBJECTS) $(LIBS) -o gas
+	sudo cp gas /usr/bin/gas
 
 test: debug compile_test
 	./test/test_gas
