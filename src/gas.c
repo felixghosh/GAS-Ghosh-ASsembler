@@ -12,8 +12,6 @@
 #include "gas.h"
 #include "encode.h"
 
-unsigned int gcl_program_verbosity_level = 0;
-
 //Pass persistant variables
 tree_map_t* symb_table_map;                                 //Set for mapping symbol strings to addresses 
 symb_table_entry_t *symb_table_arr;                         //Array for holding symb_table entries
@@ -334,6 +332,7 @@ int main(int argc, char *argv[]) {
         exit(EXIT_FAILURE);
     }
 
+    gcl_program_verbosity_level = 0;
     if(argc >= 3) {
         for(int i = 0; i < argc; i++) {
             if(argv[i][0] == '-') {
