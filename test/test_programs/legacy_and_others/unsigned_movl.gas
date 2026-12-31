@@ -1,0 +1,5 @@
+movl r1 -1
+movl r2 98 #'b' char
+add  r2 r2 r1 #should dec to 'a' char
+output r3 #output 'a'
+halt

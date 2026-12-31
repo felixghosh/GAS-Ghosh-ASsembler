@@ -23,7 +23,7 @@ uint8_t encode_register_operand(const char *op, uint16_t line_num) {
     return ret;
 }
 
-uint8_t encode_immediate_operand(const char *op, uint16_t line_num) {
+uint8_t encode_unsigned_immediate_operand(const char *op, uint16_t line_num) {
     int op_int = atoi(op);
 
     if(op_int >= 256) {
@@ -32,6 +32,18 @@ uint8_t encode_immediate_operand(const char *op, uint16_t line_num) {
     }
 
     uint8_t ret = (uint8_t)op_int;
+    return ret;
+}
+
+int8_t encode_signed_immediate_operand(const char *op, uint16_t line_num) {
+    int op_int = atoi(op);
+
+    if(op_int >= 256) {
+        fprintf(stderr, "(line: %u) %sERROR:%s operand '%s' larger than maximum value of 255!\n", line_num, GCL_RED, GCL_END, op);
+        exit(EXIT_FAILURE);
+    }
+
+    int8_t ret = (int8_t)op_int;
     return ret;
 }
 
@@ -64,7 +76,7 @@ uint16_t encode_b_type_instruction(const line_t *line, uint8_t opcode, unsigned 
     read_three_operands(line->line, opcode_offset, op1, op2, op3);
     uint8_t op1_encoded = encode_register_operand(op1, line->line_num);
     uint8_t op2_encoded = encode_register_operand(op2, line->line_num);
-    uint8_t op3_encoded = encode_immediate_operand(op3, line->line_num);
+    uint8_t op3_encoded = encode_unsigned_immediate_operand(op3, line->line_num);
     if(op3_encoded > 15) {
         fprintf(stderr, "(line: %u) %sERROR:%s operand '%u' larger than maximum immediate value of 15!\n", line->line_num, GCL_RED, GCL_END, op3_encoded);
         exit(EXIT_FAILURE);
@@ -85,7 +97,7 @@ uint16_t encode_c_type_instruction(const line_t *line, uint8_t opcode, unsigned 
     
     read_two_operands(line->line, opcode_offset, op1, op2);
     uint8_t op1_encoded = encode_register_operand(op1, line->line_num);
-    uint8_t op2_encoded = encode_immediate_operand(op2, line->line_num);
+     int8_t op2_encoded = encode_signed_immediate_operand(op2, line->line_num);
 
     bytes |= (uint16_t) ((opcode      << 12) & 0xF000);
     bytes |= (uint16_t) ((op1_encoded << 8)  & 0x0F00);
