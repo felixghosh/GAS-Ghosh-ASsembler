@@ -269,15 +269,15 @@ void run_mainpass() {
             } else if(strcmp(opcode, "or") == 0) {
                 bytes = encode_a_type_instruction(lines_arr+i, 0x4, j);
             } else if(strcmp(opcode, "lsft") == 0) {
-                bytes = encode_c_type_instruction(lines_arr+i, 0x5, j);
+                bytes = encode_c_type_instruction(lines_arr+i, 0x5, j, false);
             } else if(strcmp(opcode, "read") == 0) {
                 bytes = encode_b_type_instruction(lines_arr+i, 0x6, j);
             } else if(strcmp(opcode, "write") == 0) {
                 bytes = encode_b_type_instruction(lines_arr+i, 0x7, j);
             } else if(strcmp(opcode, "movl") == 0) {
-                bytes = encode_c_type_instruction(lines_arr+i, 0x8, j);
+                bytes = encode_c_type_instruction(lines_arr+i, 0x8, j, true);
             } else if(strcmp(opcode, "movu") == 0) {
-                bytes = encode_c_type_instruction(lines_arr+i, 0x9, j);
+                bytes = encode_c_type_instruction(lines_arr+i, 0x9, j, false);
             } else if(strcmp(opcode, "jmpz") == 0) {
                 //TODO - handle labels
                 bytes = encode_d_type_instruction(lines_arr+i, 0xA, j);
