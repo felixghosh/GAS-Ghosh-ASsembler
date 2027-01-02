@@ -28,23 +28,35 @@ uint8_t encode_immediate_operand(const char *op, uint16_t line_num, bool is_4bit
     int op_int = atoi(op);
 
     if(        is_4bit &&  is_signed) {
-        if(op_int >= 8) {
+        if(op_int > 7) {
             fprintf(stderr, "(line: %u) %sERROR:%s operand '%s' is larger than the maximum value of 7 for a signed 4-bit value!\n", line_num, GCL_RED, GCL_END, op);
+            exit(EXIT_FAILURE);
+        } else if(op_int < -8) {
+            fprintf(stderr, "(line: %u) %sERROR:%s operand '%s' is smaller than the minimum value of -8 for a signed 4-bit value!\n", line_num, GCL_RED, GCL_END, op);
             exit(EXIT_FAILURE);
         }
     } else if(!is_4bit &&  is_signed) {
-        if(op_int >= 128) {
+        if(op_int > 127) {
             fprintf(stderr, "(line: %u) %sERROR:%s operand '%s' is larger than the maximum value of 127 for a signed 8-bit value!\n", line_num, GCL_RED, GCL_END, op);
+            exit(EXIT_FAILURE);
+        } else if(op_int < -128) {
+            fprintf(stderr, "(line: %u) %sERROR:%s operand '%s' is smaller than the minimum value of -128 for a signed 4-bit value!\n", line_num, GCL_RED, GCL_END, op);
             exit(EXIT_FAILURE);
         }
     } else if( is_4bit && !is_signed) {
-        if(op_int >= 16) {
+        if(op_int > 15) {
             fprintf(stderr, "(line: %u) %sERROR:%s operand '%s' is larger than the maximum value of 15 for an unsigned 8-bit value!\n", line_num, GCL_RED, GCL_END, op);
+            exit(EXIT_FAILURE);
+        } else if(op_int < 0) {
+            fprintf(stderr, "(line: %u) %sERROR:%s operand '%s' is smaller than the minimum value of 0 for an unsigned 4-bit value!\n", line_num, GCL_RED, GCL_END, op);
             exit(EXIT_FAILURE);
         }
     } else if(!is_4bit && !is_signed) {
-        if(op_int >= 256) {
+        if(op_int > 255) {
             fprintf(stderr, "(line: %u) %sERROR:%s operand '%s' is larger than the maximum value of 255 for an unsigned 8-bit value!\n", line_num, GCL_RED, GCL_END, op);
+            exit(EXIT_FAILURE);
+        } else if(op_int < 0) {
+            fprintf(stderr, "(line: %u) %sERROR:%s operand '%s' is smaller than the minimum value of 0 for an unsigned 4-bit value!\n", line_num, GCL_RED, GCL_END, op);
             exit(EXIT_FAILURE);
         }
     }
