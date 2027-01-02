@@ -1,0 +1,1 @@
+(line: 1) [91mERROR[0m: operand '128' is larger than the maximum value of 127 for a signed 8-bit value!

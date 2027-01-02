@@ -1,0 +1,1 @@
+(line: 1) [91mERROR[0m: operand '16' is larger than the maximum value of 15 for an unsigned 4-bit value!

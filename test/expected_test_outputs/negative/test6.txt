@@ -1,0 +1,1 @@
+(line: 1) [91mERROR[0m: operand '-32' is smaller than the minimum value of 0 for an unsigned 4-bit value!

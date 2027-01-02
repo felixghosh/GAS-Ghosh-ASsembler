@@ -8,7 +8,7 @@
 
 
 #define NUM_POS_TESTS    3
-#define NUM_NEG_TESTS    2
+#define NUM_NEG_TESTS    7
 #define MAX_COMMAND_LEN  1024
 #define MAX_FILENAME     256
 #define MAX_BYTES        65536
